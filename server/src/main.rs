@@ -1,0 +1,66 @@
+// __LICENSE__
+
+use std::str::FromStr;
+
+use color_eyre::Result;
+use poem::{EndpointExt, middleware::Cors};
+use poem_openapi::OpenApiService;
+
+use crate::types::{app_state::AppState, db_pool::DbPool};
+
+mod controller;
+mod dto;
+mod entity;
+mod error;
+mod repo;
+mod types;
+
+const API_VERSION: &str = "1.0.0";
+const API_TITLE: &str = "Rationarium API";
+const API_IP: &str = "0.0.0.0:3000";
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    init_env()?;
+    let app_state = create_app_state().await?;
+
+    let api_service = OpenApiService::new(controller::todo::TodoController, API_TITLE, API_VERSION)
+        .server("/api");
+    let ui = api_service.swagger_ui();
+    let app = poem::Route::new()
+        .nest("/docs", ui)
+        .nest("/api", api_service)
+        .with(Cors::new())
+        .data(app_state);
+    poem::Server::new(poem::listener::TcpListener::bind(API_IP))
+        .run(app)
+        .await?;
+
+    Ok(())
+}
+
+fn init_env() -> Result<()> {
+    color_eyre::install()?;
+
+    if std::env::var_os("RUST_LOG").is_none() {
+        unsafe { std::env::set_var("RUST_LOG", "debug") };
+    }
+
+    tracing_subscriber::fmt::init();
+
+    Ok(())
+}
+
+async fn create_app_state() -> Result<AppState> {
+    let db_options =
+        sqlx::sqlite::SqliteConnectOptions::from_str("./data/todos.db")?.create_if_missing(true);
+    let db_pool = sqlx::SqlitePool::connect_with(db_options).await?;
+    migrate_sqlite(&db_pool).await?;
+    Ok(AppState::new(DbPool::Sqlite(db_pool)))
+}
+
+async fn migrate_sqlite(pool: &sqlx::sqlite::SqlitePool) -> Result<()> {
+    log::info!("Migrating sqlite database...");
+    sqlx::migrate!("./migrations").run(pool).await?;
+    Ok(())
+}
