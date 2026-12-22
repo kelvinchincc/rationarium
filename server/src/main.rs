@@ -10,7 +10,10 @@ use color_eyre::Result;
 use poem::{EndpointExt, middleware::Cors};
 use poem_openapi::OpenApiService;
 
-use crate::types::{app_state::AppState, db_pool::DbPool};
+use crate::{
+    service::auth::JwtTokenType,
+    types::{app_state::AppState, db_pool::DbPool},
+};
 
 mod controller;
 mod dto;
@@ -46,9 +49,14 @@ async fn main() -> Result<()> {
 
 fn init_env() -> Result<()> {
     color_eyre::install()?;
+    dotenvy::dotenv()?;
 
     if std::env::var_os("RUST_LOG").is_none() {
         unsafe { std::env::set_var("RUST_LOG", "debug") };
+    }
+
+    if std::env::var("RUST_SPANTRACE").is_err() {
+        unsafe { std::env::set_var("RUST_SPANTRACE", "0") };
     }
 
     tracing_subscriber::fmt::init();

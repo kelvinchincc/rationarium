@@ -5,5 +5,7 @@
  */
 
 pub mod app_state;
+pub mod config;
 pub mod db_pool;
+pub mod jwt_payload;
 pub mod responses;
