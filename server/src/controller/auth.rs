@@ -4,9 +4,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-use poem_openapi::OpenApi;
+use poem_openapi::{OpenApi, payload::Json};
 
-use crate::{error::service::NotImplementedError, types::responses::NoContentResponse};
+use crate::{
+    dto::login_api::LoginApi, error::service::NotImplementedError,
+    types::responses::NoContentResponse,
+};
 
 pub struct AuthController;
 
@@ -16,8 +19,13 @@ pub struct AuthController;
 )]
 impl AuthController {
     #[oai(path = "/login", method = "post")]
-    pub async fn login(&self) -> Result<NoContentResponse, NotImplementedError> {
-        Err(NotImplementedError::default())
+    pub async fn login(
+        &self,
+        body: Json<LoginApi>,
+    ) -> Result<NoContentResponse, NotImplementedError> {
+        log::info!("Login with: {:?}", body);
+
+        Ok(Default::default())
     }
 
     #[oai(path = "/logout", method = "post")]
