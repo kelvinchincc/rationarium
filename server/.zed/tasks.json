@@ -1,0 +1,7 @@
+[
+  {
+    "label": "Run Rationarium Server",
+    "command": "cargo run",
+    "tags": ["dev", "server"],
+  },
+]
