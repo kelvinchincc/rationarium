@@ -97,6 +97,6 @@ macro_rules! api_response {
     };
 }
 
-/// Shared `204 No Content` response. Its `Default` is the success value, so an endpoint
-/// with no body can return `Ok(Default::default())` instead of declaring its own response enum.
+// Shared `204 No Content` response. Its `Default` is the success value, so an endpoint
+// with no body can return `Ok(Default::default())` instead of declaring its own response enum.
 api_response!(pub NoContentResponse, 204, "No Content");

@@ -4,6 +4,4 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-pub mod get_todo_api;
 pub mod login_api;
-pub mod post_todo_api;

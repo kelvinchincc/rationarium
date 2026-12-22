@@ -5,14 +5,11 @@
  */
 
 pub mod auth;
-pub mod todo;
 
 use poem_openapi::Tags;
 
 #[derive(Tags)]
 enum ApiTag {
-    #[oai(rename = "Todo Controller")]
-    TodoController,
     #[oai(rename = "Auth Controller")]
     AuthController,
 }
