@@ -1,0 +1,21 @@
+use poem_openapi::OpenApi;
+
+use crate::{error::service::NotImplementedError, types::responses::NoContentResponse};
+
+pub struct AuthController;
+
+#[OpenApi(
+    prefix_path = "/auth",
+    tag = "crate::controller::ApiTag::AuthController"
+)]
+impl AuthController {
+    #[oai(path = "/login", method = "post")]
+    pub async fn login(&self) -> Result<NoContentResponse, NotImplementedError> {
+        Err(NotImplementedError::default())
+    }
+
+    #[oai(path = "/logout", method = "post")]
+    pub async fn logout(&self) -> Result<NoContentResponse, NotImplementedError> {
+        Err(NotImplementedError::default())
+    }
+}

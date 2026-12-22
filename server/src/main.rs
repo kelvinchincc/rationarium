@@ -26,8 +26,15 @@ async fn main() -> Result<()> {
     init_env()?;
     let app_state = create_app_state().await?;
 
-    let api_service = OpenApiService::new(controller::todo::TodoController, API_TITLE, API_VERSION)
-        .server("/api");
+    let api_service = OpenApiService::new(
+        (
+            controller::todo::TodoController,
+            controller::auth::AuthController,
+        ),
+        API_TITLE,
+        API_VERSION,
+    )
+    .server("/api");
     let ui = api_service.swagger_ui();
     let app = poem::Route::new()
         .nest("/docs", ui)
