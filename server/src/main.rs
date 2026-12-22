@@ -15,6 +15,7 @@ mod dto;
 mod entity;
 mod error;
 mod repo;
+mod service;
 mod types;
 
 const API_VERSION: &str = "1.0.0";
