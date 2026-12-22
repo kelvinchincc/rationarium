@@ -4,14 +4,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-use color_eyre::{
-    Section,
-    eyre::{Context, ContextCompat},
-};
+use color_eyre::eyre::{Context, ContextCompat};
 
 #[derive(Debug, Clone)]
 pub struct Configs {
     pub jwt_secret: [u8; 32],
+    pub initial_username: Option<String>,
+    pub initial_password: Option<String>,
 }
 
 impl Default for Configs {
@@ -26,6 +25,8 @@ impl Default for Configs {
 
         Self {
             jwt_secret: jwt_secret.with_context(|| "Invalid JWT_SECRET").unwrap(),
+            initial_password: read_from_env("INITIAL_PASSWORD"),
+            initial_username: read_from_env("INITIAL_USERNAME"),
         }
     }
 }

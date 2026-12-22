@@ -6,14 +6,12 @@
 
 use std::str::FromStr;
 
-use color_eyre::Result;
+use color_eyre::{Result, eyre::ContextCompat};
 use poem::{EndpointExt, middleware::Cors};
 use poem_openapi::OpenApiService;
+use sqlx::{Row, types::chrono};
 
-use crate::{
-    service::auth::JwtTokenType,
-    types::{app_state::AppState, db_pool::DbPool},
-};
+use crate::types::{app_state::AppState, db_pool::DbPool};
 
 mod controller;
 mod dto;
@@ -31,6 +29,7 @@ const API_IP: &str = "0.0.0.0:3000";
 async fn main() -> Result<()> {
     init_env()?;
     let app_state = create_app_state().await?;
+    first_time_setup(&app_state).await?;
 
     let api_service = OpenApiService::new(controller::auth::AuthController, API_TITLE, API_VERSION)
         .server("/api");
@@ -75,5 +74,66 @@ async fn create_app_state() -> Result<AppState> {
 async fn migrate_sqlite(pool: &sqlx::sqlite::SqlitePool) -> Result<()> {
     log::info!("Migrating sqlite database...");
     sqlx::migrate!("./migrations").run(pool).await?;
+    Ok(())
+}
+
+async fn first_time_setup(app_state: &AppState) -> Result<()> {
+    log::info!("Preparing to setup the app...");
+
+    let need_setup = match &app_state.db_pool {
+        DbPool::Sqlite(pool) => {
+            let row = sqlx::query("SELECT COUNT(*) as count FROM users")
+                .fetch_one(pool)
+                .await?;
+            let count: i64 = row.try_get("count")?;
+            count == 0
+        }
+    };
+
+    if !need_setup {
+        log::info!("App is already setup. Skipping first time setup.");
+        return Ok(());
+    }
+
+    log::info!("App is not setup. Proceeding with first time setup...");
+    let initial_username = app_state
+        .configs
+        .initial_username
+        .clone()
+        .with_context(|| "INITIAL_USERNAME is required for first time setup")?;
+    let initial_password = app_state
+        .configs
+        .initial_password
+        .clone()
+        .with_context(|| "INITIAL_PASSWORD is required for first time setup")?;
+
+    let initial_user = entity::user::User {
+        id: uuid::Uuid::now_v7().to_string(),
+        username: initial_username,
+        password_hash: service::auth::hash_password(&initial_password)?,
+        auth_seed: uuid::Uuid::new_v4().to_string(),
+        refresh_seed: uuid::Uuid::new_v4().to_string(),
+        created_at: chrono::Utc::now().timestamp(),
+        updated_at: chrono::Utc::now().timestamp(),
+    };
+
+    match &app_state.db_pool {
+        DbPool::Sqlite(pool) => {
+            sqlx::query(
+                "INSERT INTO users (id, username, password_hash, auth_seed, refresh_seed, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)",
+            )
+            .bind(&initial_user.id)
+            .bind(&initial_user.username)
+            .bind(&initial_user.password_hash)
+            .bind(&initial_user.auth_seed)
+            .bind(&initial_user.refresh_seed)
+            .bind(initial_user.created_at)
+            .bind(initial_user.updated_at)
+            .execute(pool)
+            .await?;
+        }
+    }
+
     Ok(())
 }
