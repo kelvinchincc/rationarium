@@ -8,7 +8,10 @@ use poem::web::{
     Data,
     cookie::{Cookie, CookieJar, SameSite},
 };
-use poem_openapi::{OpenApi, payload::Json};
+use poem_openapi::{
+    OpenApi,
+    payload::{Json, PlainText},
+};
 
 use crate::{
     api_errors, api_response,
@@ -93,11 +96,12 @@ impl AuthController {
     #[oai(path = "/test-auth", method = "get")]
     pub async fn test_auth(
         &self,
+        data: Data<&AppState>,
         auth: CookieAuth,
-    ) -> Result<NoContentResponse, BasicUnauthorizedError> {
-        log::info!("Testing auth with cookie: {:?}", auth.0);
+    ) -> Result<PlainText<String>, BasicUnauthorizedError> {
+        let user = service::auth::me(data.0, &auth.0.uid).await?;
 
-        Ok(Default::default())
+        Ok(PlainText(format!("Hi! {}!", user.username)))
     }
 }
 
