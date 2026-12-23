@@ -1,0 +1,20 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+use color_eyre::eyre::Result;
+
+use crate::{
+    entity::user::User, error::db_error::DbError, repo::sqlite_repo, types::db_pool::DbPool,
+};
+
+pub async fn insert_user(db_pool: &DbPool, user: &User) -> Result<(), DbError> {
+    match db_pool {
+        DbPool::Sqlite(pool) => sqlite_repo::users_repo::insert_user(&pool, &user),
+    }
+    .await?;
+
+    Ok(())
+}

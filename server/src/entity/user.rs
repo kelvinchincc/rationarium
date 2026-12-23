@@ -4,8 +4,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+use argon2::password_hash;
 use serde::{Deserialize, Serialize};
-use sqlx::prelude::FromRow;
+use sqlx::{prelude::FromRow, types::chrono};
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct User {
@@ -16,4 +17,19 @@ pub struct User {
     pub refresh_seed: String,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+impl User {
+    pub fn new(username: String, password_hash: String) -> Self {
+        let now = chrono::Utc::now().timestamp();
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            username,
+            password_hash,
+            auth_seed: uuid::Uuid::new_v4().to_string(),
+            refresh_seed: uuid::Uuid::new_v4().to_string(),
+            created_at: now,
+            updated_at: now,
+        }
+    }
 }

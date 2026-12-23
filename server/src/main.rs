@@ -11,7 +11,10 @@ use poem::{EndpointExt, middleware::Cors};
 use poem_openapi::OpenApiService;
 use sqlx::{Row, types::chrono};
 
-use crate::types::{app_state::AppState, db_pool::DbPool};
+use crate::{
+    repo::base_repo,
+    types::{app_state::AppState, db_pool::DbPool},
+};
 
 mod controller;
 mod dto;
@@ -107,33 +110,8 @@ async fn first_time_setup(app_state: &AppState) -> Result<()> {
         .clone()
         .with_context(|| "INITIAL_PASSWORD is required for first time setup")?;
 
-    let initial_user = entity::user::User {
-        id: uuid::Uuid::now_v7().to_string(),
-        username: initial_username,
-        password_hash: service::auth::hash_password(&initial_password)?,
-        auth_seed: uuid::Uuid::new_v4().to_string(),
-        refresh_seed: uuid::Uuid::new_v4().to_string(),
-        created_at: chrono::Utc::now().timestamp(),
-        updated_at: chrono::Utc::now().timestamp(),
-    };
-
-    match &app_state.db_pool {
-        DbPool::Sqlite(pool) => {
-            sqlx::query(
-                "INSERT INTO users (id, username, password_hash, auth_seed, refresh_seed, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)",
-            )
-            .bind(&initial_user.id)
-            .bind(&initial_user.username)
-            .bind(&initial_user.password_hash)
-            .bind(&initial_user.auth_seed)
-            .bind(&initial_user.refresh_seed)
-            .bind(initial_user.created_at)
-            .bind(initial_user.updated_at)
-            .execute(pool)
-            .await?;
-        }
-    }
+    let initial_user = entity::user::User::new(initial_username, initial_password);
+    base_repo::users_repo::insert_user(&app_state.db_pool, &initial_user).await?;
 
     Ok(())
 }
