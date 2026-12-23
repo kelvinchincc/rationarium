@@ -71,8 +71,16 @@ impl AuthController {
     }
 
     #[oai(path = "/logout", method = "post")]
-    pub async fn logout(&self) -> Result<NoContentResponse, NotImplementedError> {
-        Err(NotImplementedError::default())
+    pub async fn logout(&self, cookies: &CookieJar) -> Result<NoContentResponse, LogoutApiError> {
+        for cookie_name in ["auth", "ref"] {
+            if let Some(mut cookie) = cookies.get(cookie_name) {
+                cookie.set_path("/");
+                cookie.make_removal();
+                cookies.add(cookie);
+            }
+        }
+
+        Ok(Default::default())
     }
 }
 
@@ -80,5 +88,6 @@ api_errors!(pub LoginApiError {
     BadRequest = 400 => "Invalid request body",
     Unauthorized = 401 => "Invalid username or password",
 });
+api_errors!(pub LogoutApiError {});
 
 api_response!(pub LoginApiResponse, 200, LoginResponse, "Login successful");
