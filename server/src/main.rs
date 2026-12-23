@@ -8,10 +8,11 @@ use std::str::FromStr;
 
 use color_eyre::{Result, eyre::ContextCompat};
 use poem::{
-    EndpointExt,
+    EndpointExt, IntoEndpoint, IntoResponse,
     middleware::{CookieJarManager, Cors},
+    web::Json,
 };
-use poem_openapi::OpenApiService;
+use poem_openapi::{OpenApiService, error::AuthorizationError};
 use sqlx::Row;
 
 use crate::{
@@ -40,6 +41,19 @@ async fn main() -> Result<()> {
     let api_service = OpenApiService::new(controller::auth::AuthController, API_TITLE, API_VERSION)
         .server("/api");
     let ui = api_service.swagger_ui();
+    let api_service = api_service
+        .into_endpoint()
+        .catch_error(|_: AuthorizationError| async move {
+            (
+                poem::http::StatusCode::UNAUTHORIZED,
+                Json(types::responses::ErrorResponse {
+                    success: false,
+                    message: "Unauthorized".to_string(),
+                }),
+            )
+                .into_response()
+        });
+
     let app = poem::Route::new()
         .nest("/docs", ui)
         .nest("/api", api_service)

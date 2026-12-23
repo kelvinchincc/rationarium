@@ -12,13 +12,11 @@ use poem_openapi::{OpenApi, payload::Json};
 
 use crate::{
     api_errors, api_response,
+    controller::CookieAuth,
     dto::login_api::{LoginApi, LoginResponse},
     error::{db_error::DbError, service::create_err},
     repo::base_repo,
-    service::{
-        self,
-        auth::{JwtTokenType, verify_auth},
-    },
+    service::{self},
     types::{app_state::AppState, responses::NoContentResponse},
 };
 
@@ -84,12 +82,8 @@ impl AuthController {
     }
 
     #[oai(path = "/test-auth", method = "get")]
-    pub async fn test_auth(
-        &self,
-        data: Data<&AppState>,
-        cookies: &CookieJar,
-    ) -> Result<NoContentResponse, TestAuthApiError> {
-        verify_auth(&data.0, cookies, JwtTokenType::Access).await?;
+    pub async fn test_auth(&self, auth: CookieAuth) -> Result<NoContentResponse, TestAuthApiError> {
+        log::info!("Testing auth with cookie: {:?}", auth.0);
 
         Ok(Default::default())
     }

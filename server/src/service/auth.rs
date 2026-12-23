@@ -168,7 +168,7 @@ pub fn sign_jwt_token(app_state: &AppState, user: &User) -> Result<LoginResponse
 ///
 /// # Arguments
 /// * `app_state` - The application state containing the database pool and configs
-/// * `cookies` - The cookie jar containing the JWT token
+/// * `jwt_token` - The JWT token to verify
 /// * `token_type` - The type of JWT token to verify (access or refresh)
 ///
 /// # Returns
@@ -183,15 +183,9 @@ pub fn sign_jwt_token(app_state: &AppState, user: &User) -> Result<LoginResponse
 /// ```
 pub async fn verify_auth(
     app_state: &AppState,
-    cookies: &CookieJar,
+    jwt_token: &str,
     token_type: JwtTokenType,
 ) -> Result<JwtPayload, ServiceError> {
-    let jwt_token = match token_type {
-        JwtTokenType::Access => cookies.get("auth"),
-        JwtTokenType::Refresh => cookies.get("ref"),
-    }
-    .map(|c| c.value_str().to_owned())
-    .ok_or_else(|| ServiceError::Unauthorized("Invalid token".into()))?;
     let jwt_payload = verify_jwt_token(
         &app_state.configs,
         &app_state.db_pool,
@@ -199,7 +193,10 @@ pub async fn verify_auth(
         token_type,
     )
     .await
-    .map_err(|_| ServiceError::Unauthorized("Invalid token".into()))?;
+    .map_err(|e| {
+        log::debug!("Error verifying JWT token: {:?}", e);
+        ServiceError::Unauthorized("Invalid token".into())
+    })?;
 
     Ok(jwt_payload)
 }

@@ -11,7 +11,7 @@ hex = "0.4.3"
 jwt-simple = "0.15.6"
 log = "0.4.35"
 poem = { version = "3.1.12", features = ["cookie"] }
-poem-openapi = { version = "5.1.16", features = ["swagger-ui"] }
+poem-openapi = { version = "5.1.16", features = ["cookie", "swagger-ui"] }
 rand = "0.10.5"
 serde = { version = "1.0.230", features = ["derive"] }
 sqlx = { version = "0.9.1", features = ["chrono", "runtime-tokio", "sqlite", "migrate"] }
