@@ -6,17 +6,20 @@
 
 use poem::web::{
     Data,
-    cookie::{Cookie, CookieJar},
+    cookie::{Cookie, CookieJar, SameSite},
 };
 use poem_openapi::{OpenApi, payload::Json};
 
 use crate::{
     api_errors, api_response,
-    controller::CookieAuth,
     dto::login_api::{LoginApi, LoginResponse},
-    error::{db_error::DbError, service::create_err},
+    error::{
+        db_error::DbError,
+        service::{BasicError, BasicUnauthorizedError, create_err},
+    },
+    guard::cookie::CookieAuth,
     repo::base_repo,
-    service::{self},
+    service::{self, auth::JwtTokenType},
     types::{app_state::AppState, responses::NoContentResponse},
 };
 
@@ -55,10 +58,16 @@ impl AuthController {
         let mut auth_cookie = Cookie::new_with_str("auth", result.auth_token);
         auth_cookie.set_http_only(true);
         auth_cookie.set_path("/");
+        auth_cookie.set_max_age(JwtTokenType::Access.get_duration().into());
+        auth_cookie.set_secure(true);
+        auth_cookie.set_same_site(SameSite::Lax);
 
         let mut refresh_cookie = Cookie::new_with_str("ref", result.refresh_token);
         refresh_cookie.set_http_only(true);
         refresh_cookie.set_path("/");
+        refresh_cookie.set_max_age(JwtTokenType::Refresh.get_duration().into());
+        refresh_cookie.set_secure(true);
+        refresh_cookie.set_same_site(SameSite::Strict);
 
         result.auth_token = "cookie".into();
         result.refresh_token = "cookie".into();
@@ -69,7 +78,7 @@ impl AuthController {
     }
 
     #[oai(path = "/logout", method = "post")]
-    pub async fn logout(&self, cookies: &CookieJar) -> Result<NoContentResponse, LogoutApiError> {
+    pub async fn logout(&self, cookies: &CookieJar) -> Result<NoContentResponse, BasicError> {
         for cookie_name in ["auth", "ref"] {
             if let Some(mut cookie) = cookies.get(cookie_name) {
                 cookie.set_path("/");
@@ -82,7 +91,10 @@ impl AuthController {
     }
 
     #[oai(path = "/test-auth", method = "get")]
-    pub async fn test_auth(&self, auth: CookieAuth) -> Result<NoContentResponse, TestAuthApiError> {
+    pub async fn test_auth(
+        &self,
+        auth: CookieAuth,
+    ) -> Result<NoContentResponse, BasicUnauthorizedError> {
         log::info!("Testing auth with cookie: {:?}", auth.0);
 
         Ok(Default::default())
@@ -92,10 +104,6 @@ impl AuthController {
 api_errors!(pub LoginApiError {
     BadRequest = 400 => "Invalid request body",
     Unauthorized = 401 => "Invalid username or password",
-});
-api_errors!(pub LogoutApiError {});
-api_errors!(pub TestAuthApiError {
-    Unauthorized = 401 => "Invalid or expired token",
 });
 
 api_response!(pub LoginApiResponse, 200, LoginResponse, "Login successful");

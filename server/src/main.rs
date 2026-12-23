@@ -24,6 +24,7 @@ mod controller;
 mod dto;
 mod entity;
 mod error;
+mod guard;
 mod repo;
 mod service;
 mod types;

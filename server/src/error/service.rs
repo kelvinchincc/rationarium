@@ -107,6 +107,14 @@ macro_rules! api_errors {
     };
 }
 
+// List of common API error types for reuse across endpoints
+api_errors!(pub BasicError {});
+api_errors!(pub BasicBadRequestError {
+    BadRequest = 400 => "Bad Request: Invalid input or parameters",
+});
+api_errors!(pub BasicUnauthorizedError {
+    Unauthorized = 401 => "Unauthorized: Invalid or missing credentials",
+});
 api_errors!(pub NotImplementedError{
     NotImplemented = 501 => "The requested operation is not implemented",
 });

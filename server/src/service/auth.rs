@@ -7,7 +7,6 @@
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use color_eyre::eyre::{Result, eyre};
 use jwt_simple::{algorithms::HS256Key, claims::Claims, prelude::*};
-use poem::web::cookie::CookieJar;
 use rand::Rng;
 
 use crate::{
@@ -199,4 +198,20 @@ pub async fn verify_auth(
     })?;
 
     Ok(jwt_payload)
+}
+
+#[allow(unused)]
+/// Get the user from the database by user ID.
+///
+/// This function retrieves the user from the database using the provided user ID. If the user is not found, it returns
+/// an error.
+async fn me(app_state: &AppState, user_id: &str) -> Result<User, ServiceError> {
+    let user = users_repo::get_user_by_id(&app_state.db_pool, user_id)
+        .await
+        .map_err(|e| {
+            log::debug!("Error getting user by id: {:?}", e);
+            ServiceError::BadRequest("Invalid token".into())
+        })?;
+
+    Ok(user)
 }
