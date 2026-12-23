@@ -12,3 +12,13 @@ pub struct LoginApi {
     pub username: String,
     pub password: String,
 }
+
+#[derive(Debug, Serialize, Deserialize, Object)]
+pub struct LoginResponse {
+    pub username: String,
+    pub user_id: String,
+    pub auth_token: String,
+    pub refresh_token: String,
+    pub auth_ttl: i64,
+    pub refresh_ttl: i64,
+}

@@ -8,6 +8,8 @@
 pub enum DbError {
     #[error("Confilcting data in the database: {0}")]
     Conflict(String),
+    #[error("Data not found in the database: {0}")]
+    NotFound(String),
     #[error("Unexpected database error: {0}")]
     DriverError(String),
 }

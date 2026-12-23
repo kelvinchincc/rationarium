@@ -9,7 +9,11 @@ use color_eyre::eyre::{Result, eyre};
 use jwt_simple::{algorithms::HS256Key, claims::Claims, prelude::*};
 use rand::Rng;
 
-use crate::types::{config::Configs, jwt_payload::JwtPayload};
+use crate::{
+    dto::login_api::LoginResponse,
+    entity::user::User,
+    types::{app_state::AppState, config::Configs, jwt_payload::JwtPayload},
+};
 
 pub fn hash_password(password: &str) -> Result<String> {
     let b_password = password.as_bytes();
@@ -120,4 +124,31 @@ pub fn get_random_seed() -> String {
 
     rng.fill_bytes(&mut seed);
     hex::encode(seed)
+}
+
+pub fn sign_jwt_token(app_state: &AppState, user: &User) -> Result<LoginResponse> {
+    let auth_token = generate_jwt_token(
+        &app_state.configs,
+        &user.id,
+        &user.auth_seed,
+        JwtTokenType::Access,
+    )?;
+    let refresh_token = generate_jwt_token(
+        &app_state.configs,
+        &user.id,
+        &user.refresh_seed,
+        JwtTokenType::Refresh,
+    )?;
+
+    let auth_ttl = JwtTokenType::Access.get_duration().as_secs() as i64;
+    let refresh_ttl = JwtTokenType::Refresh.get_duration().as_secs() as i64;
+
+    Ok(LoginResponse {
+        username: user.username.clone(),
+        user_id: user.id.clone(),
+        auth_token,
+        refresh_token,
+        auth_ttl,
+        refresh_ttl,
+    })
 }

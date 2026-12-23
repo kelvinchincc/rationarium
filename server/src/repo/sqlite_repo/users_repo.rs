@@ -33,3 +33,21 @@ pub async fn insert_user(db_pool: &sqlx::SqlitePool, user: &User) -> Result<(), 
 
     Ok(())
 }
+
+pub async fn get_user_by_username(
+    db_pool: &sqlx::SqlitePool,
+    username: &str,
+) -> Result<User, DbError> {
+    let user = sqlx::query_as::<_, User>(r#"SELECT * FROM users WHERE username = ?"#)
+        .bind(username)
+        .fetch_one(db_pool)
+        .await
+        .map_err(|e| match e {
+            sqlx::Error::RowNotFound => {
+                DbError::NotFound(format!("User with username '{}' not found", username))
+            }
+            _ => DbError::DriverError(e.to_string()),
+        })?;
+
+    Ok(user)
+}
