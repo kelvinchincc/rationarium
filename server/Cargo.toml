@@ -7,10 +7,12 @@ edition = "2024"
 argon2 = "0.6.0"
 color-eyre = "0.6.5"
 dotenvy = "0.15.7"
+hex = "0.4.3"
 jwt-simple = "0.15.6"
 log = "0.4.35"
 poem = "3.1.12"
 poem-openapi = { version = "5.1.16", features = ["swagger-ui"] }
+rand = "0.10.5"
 serde = { version = "1.0.230", features = ["derive"] }
 sqlx = { version = "0.9.1", features = ["chrono", "runtime-tokio", "sqlite", "migrate"] }
 thiserror = "2.0.21"

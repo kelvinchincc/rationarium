@@ -4,10 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-use crate::{
-    entity::user::User,
-    error::{db_error::DbError, service::ServiceError::Conflict},
-};
+use crate::{entity::user::User, error::db_error::DbError};
 use color_eyre::Result;
 
 pub async fn insert_user(db_pool: &sqlx::SqlitePool, user: &User) -> Result<(), DbError> {

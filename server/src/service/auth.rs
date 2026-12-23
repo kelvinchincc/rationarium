@@ -7,6 +7,7 @@
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use color_eyre::eyre::{Result, eyre};
 use jwt_simple::{algorithms::HS256Key, claims::Claims, prelude::*};
+use rand::Rng;
 
 use crate::types::{config::Configs, jwt_payload::JwtPayload};
 
@@ -111,4 +112,12 @@ impl JwtTokenType {
             JwtTokenType::Refresh => Duration::from_days(14),
         }
     }
+}
+
+pub fn get_random_seed() -> String {
+    let mut rng = rand::rng();
+    let mut seed: [u8; 32] = [0; 32];
+
+    rng.fill_bytes(&mut seed);
+    hex::encode(seed)
 }
