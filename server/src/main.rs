@@ -12,7 +12,7 @@ use poem::{
     middleware::{CookieJarManager, Cors},
 };
 use poem_openapi::OpenApiService;
-use sqlx::{Row, types::chrono};
+use sqlx::Row;
 
 use crate::{
     repo::base_repo,

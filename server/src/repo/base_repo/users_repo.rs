@@ -19,6 +19,15 @@ pub async fn insert_user(db_pool: &DbPool, user: &User) -> Result<(), DbError> {
     Ok(())
 }
 
+pub async fn get_user_by_id(db_pool: &DbPool, user_id: &str) -> Result<User, DbError> {
+    let user = match db_pool {
+        DbPool::Sqlite(pool) => sqlite_repo::users_repo::get_user_by_id(&pool, user_id),
+    }
+    .await?;
+
+    Ok(user)
+}
+
 pub async fn get_user_by_username(db_pool: &DbPool, username: &str) -> Result<User, DbError> {
     let user = match db_pool {
         DbPool::Sqlite(pool) => sqlite_repo::users_repo::get_user_by_username(&pool, username),

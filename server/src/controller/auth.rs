@@ -6,19 +6,19 @@
 
 use poem::web::{
     Data,
-    cookie::{self, Cookie, CookieJar},
+    cookie::{Cookie, CookieJar},
 };
 use poem_openapi::{OpenApi, payload::Json};
 
 use crate::{
     api_errors, api_response,
     dto::login_api::{LoginApi, LoginResponse},
-    error::{
-        db_error::DbError,
-        service::{NotImplementedError, create_err},
-    },
+    error::{db_error::DbError, service::create_err},
     repo::base_repo,
-    service,
+    service::{
+        self,
+        auth::{JwtTokenType, verify_auth},
+    },
     types::{app_state::AppState, responses::NoContentResponse},
 };
 
@@ -82,6 +82,17 @@ impl AuthController {
 
         Ok(Default::default())
     }
+
+    #[oai(path = "/test-auth", method = "get")]
+    pub async fn test_auth(
+        &self,
+        data: Data<&AppState>,
+        cookies: &CookieJar,
+    ) -> Result<NoContentResponse, TestAuthApiError> {
+        verify_auth(&data.0, cookies, JwtTokenType::Access).await?;
+
+        Ok(Default::default())
+    }
 }
 
 api_errors!(pub LoginApiError {
@@ -89,5 +100,8 @@ api_errors!(pub LoginApiError {
     Unauthorized = 401 => "Invalid username or password",
 });
 api_errors!(pub LogoutApiError {});
+api_errors!(pub TestAuthApiError {
+    Unauthorized = 401 => "Invalid or expired token",
+});
 
 api_response!(pub LoginApiResponse, 200, LoginResponse, "Login successful");

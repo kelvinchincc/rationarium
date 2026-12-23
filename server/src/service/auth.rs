@@ -7,12 +7,15 @@
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use color_eyre::eyre::{Result, eyre};
 use jwt_simple::{algorithms::HS256Key, claims::Claims, prelude::*};
+use poem::web::cookie::CookieJar;
 use rand::Rng;
 
 use crate::{
     dto::login_api::LoginResponse,
     entity::user::User,
-    types::{app_state::AppState, config::Configs, jwt_payload::JwtPayload},
+    error::service::ServiceError,
+    repo::base_repo::users_repo,
+    types::{app_state::AppState, config::Configs, db_pool::DbPool, jwt_payload::JwtPayload},
 };
 
 pub fn hash_password(password: &str) -> Result<String> {
@@ -62,10 +65,10 @@ pub fn generate_jwt_token(
     Ok(signed)
 }
 
-pub fn verify_jwt_token(
+pub async fn verify_jwt_token(
     config: &Configs,
+    db_pool: &DbPool,
     token: &str,
-    seed: &str,
     token_type: JwtTokenType,
 ) -> Result<JwtPayload> {
     let secret = config.jwt_secret;
@@ -76,6 +79,11 @@ pub fn verify_jwt_token(
         .verify_token::<JwtPayload>(token, Some(options))
         .map_err(|e| eyre!("Failed to verify JWT Token: {:?}", e.to_string()))?;
     let payload = cliams.custom;
+    let user = users_repo::get_user_by_id(db_pool, &payload.uid).await?;
+    let seed = match token_type {
+        JwtTokenType::Access => user.auth_seed,
+        JwtTokenType::Refresh => user.refresh_seed,
+    };
 
     if payload.typ != token_type.as_str() {
         return Err(eyre!(
@@ -151,4 +159,47 @@ pub fn sign_jwt_token(app_state: &AppState, user: &User) -> Result<LoginResponse
         auth_ttl,
         refresh_ttl,
     })
+}
+
+/// Verify the JWT token and return the payload if valid.
+///
+/// This function checks the token type (access or refresh) and verifies the token against the secret key and the user's
+/// seed stored in the database. If the token is invalid or expired, it returns an error.
+///
+/// # Arguments
+/// * `app_state` - The application state containing the database pool and configs
+/// * `cookies` - The cookie jar containing the JWT token
+/// * `token_type` - The type of JWT token to verify (access or refresh)
+///
+/// # Returns
+/// * `Result<JwtPayload, ServiceError>` - The JWT payload if valid, or an error if invalid
+///
+/// # Errors
+/// * `ServiceError::Unauthorized` - If the token is invalid or expired
+///
+/// # Examples
+/// ```rs
+/// let jwt_payload = verify_auth(&app_state, &cookies, JwtTokenType::Access).await?;
+/// ```
+pub async fn verify_auth(
+    app_state: &AppState,
+    cookies: &CookieJar,
+    token_type: JwtTokenType,
+) -> Result<JwtPayload, ServiceError> {
+    let jwt_token = match token_type {
+        JwtTokenType::Access => cookies.get("auth"),
+        JwtTokenType::Refresh => cookies.get("ref"),
+    }
+    .map(|c| c.value_str().to_owned())
+    .ok_or_else(|| ServiceError::Unauthorized("Invalid token".into()))?;
+    let jwt_payload = verify_jwt_token(
+        &app_state.configs,
+        &app_state.db_pool,
+        &jwt_token,
+        token_type,
+    )
+    .await
+    .map_err(|_| ServiceError::Unauthorized("Invalid token".into()))?;
+
+    Ok(jwt_payload)
 }
