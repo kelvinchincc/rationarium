@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-use rand::Rng;
+use color_eyre::Result;
 use serde::{Deserialize, Serialize};
 use sqlx::{prelude::FromRow, types::chrono};
 
@@ -22,17 +22,17 @@ pub struct User {
 }
 
 impl User {
-    pub fn new(username: String, password_hash: String) -> Self {
+    pub fn new(username: String, password: String) -> Result<Self> {
         let now = chrono::Utc::now().timestamp();
 
-        Self {
+        Ok(Self {
             id: uuid::Uuid::new_v4().to_string(),
             username,
-            password_hash,
+            password_hash: service::auth::hash_password(&password.as_str())?,
             auth_seed: service::auth::get_random_seed(),
             refresh_seed: service::auth::get_random_seed(),
             created_at: now,
             updated_at: now,
-        }
+        })
     }
 }

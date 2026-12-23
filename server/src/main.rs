@@ -7,7 +7,10 @@
 use std::str::FromStr;
 
 use color_eyre::{Result, eyre::ContextCompat};
-use poem::{EndpointExt, middleware::Cors};
+use poem::{
+    EndpointExt,
+    middleware::{CookieJarManager, Cors},
+};
 use poem_openapi::OpenApiService;
 use sqlx::{Row, types::chrono};
 
@@ -41,6 +44,7 @@ async fn main() -> Result<()> {
         .nest("/docs", ui)
         .nest("/api", api_service)
         .with(Cors::new())
+        .with(CookieJarManager::new())
         .data(app_state);
     poem::Server::new(poem::listener::TcpListener::bind(API_IP))
         .run(app)
@@ -110,7 +114,7 @@ async fn first_time_setup(app_state: &AppState) -> Result<()> {
         .clone()
         .with_context(|| "INITIAL_PASSWORD is required for first time setup")?;
 
-    let initial_user = entity::user::User::new(initial_username, initial_password);
+    let initial_user = entity::user::User::new(initial_username, initial_password)?;
     base_repo::users_repo::insert_user(&app_state.db_pool, &initial_user).await?;
 
     Ok(())

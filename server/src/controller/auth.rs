@@ -4,7 +4,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-use poem::web::Data;
+use poem::web::{
+    Data,
+    cookie::{self, Cookie, CookieJar},
+};
 use poem_openapi::{OpenApi, payload::Json};
 
 use crate::{
@@ -30,6 +33,7 @@ impl AuthController {
     pub async fn login(
         &self,
         data: Data<&AppState>,
+        cookies: &CookieJar,
         body: Json<LoginApi>,
     ) -> Result<LoginApiResponse, LoginApiError> {
         let user =
@@ -47,9 +51,22 @@ impl AuthController {
             return Err(create_err(LoginApiError::Unauthorized, None));
         }
 
-        let result = service::auth::sign_jwt_token(&data.0, &user)
+        let mut result = service::auth::sign_jwt_token(&data.0, &user)
             .map_err(|e| create_err(LoginApiError::BadRequest, Some(e.to_string())))?;
 
+        let mut auth_cookie = Cookie::new_with_str("auth", result.auth_token);
+        auth_cookie.set_http_only(true);
+        auth_cookie.set_path("/");
+
+        let mut refresh_cookie = Cookie::new_with_str("ref", result.refresh_token);
+        refresh_cookie.set_http_only(true);
+        refresh_cookie.set_path("/");
+
+        result.auth_token = "cookie".into();
+        result.refresh_token = "cookie".into();
+
+        cookies.add(auth_cookie);
+        cookies.add(refresh_cookie);
         Ok(result.into())
     }
 
