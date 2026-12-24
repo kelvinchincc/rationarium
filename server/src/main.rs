@@ -73,7 +73,7 @@ fn init_env() -> Result<()> {
     dotenvy::dotenv()?;
 
     if std::env::var_os("RUST_LOG").is_none() {
-        unsafe { std::env::set_var("RUST_LOG", "rationarium=debug,poem::server=debug") };
+        unsafe { std::env::set_var("RUST_LOG", "rationarium=info,poem::server=info") };
     }
 
     if std::env::var("RUST_SPANTRACE").is_err() {
