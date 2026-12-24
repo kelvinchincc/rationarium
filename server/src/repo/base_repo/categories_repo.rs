@@ -24,9 +24,7 @@ pub async fn insert_category(db: &DbPool, category: &Category) -> Result<()> {
     match db {
         DbPool::Sqlite(pool) => sqlite_repo::categories_repo::insert_category(&pool, &category),
     }
-    .await?;
-
-    Ok(())
+    .await
 }
 
 /// Retrieves all categories for a specific user from the database.
