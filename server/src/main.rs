@@ -39,8 +39,11 @@ async fn main() -> Result<()> {
     let app_state = create_app_state().await?;
     first_time_setup(&app_state).await?;
 
-    let api_service = OpenApiService::new(controller::auth::AuthController, API_TITLE, API_VERSION)
-        .server("/api");
+    let controllers = {
+        use controller::{auth, category};
+        (auth::AuthController, category::CategoryController)
+    };
+    let api_service = OpenApiService::new(controllers, API_TITLE, API_VERSION).server("/api");
     let ui = api_service.swagger_ui();
     let api_service = api_service
         .into_endpoint()

@@ -5,6 +5,7 @@
  */
 
 pub mod auth;
+pub mod category;
 
 use poem_openapi::Tags;
 
@@ -12,4 +13,6 @@ use poem_openapi::Tags;
 enum ApiTag {
     #[oai(rename = "Auth Controller")]
     AuthController,
+    #[oai(rename = "Category Controller")]
+    CategoryController,
 }
