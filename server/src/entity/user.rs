@@ -35,4 +35,24 @@ impl User {
             updated_at: now,
         })
     }
+
+    #[allow(unused)]
+    pub fn rotate_auth_seeds(&mut self) {
+        self.auth_seed = service::auth::get_random_seed();
+        self.refresh_seed = service::auth::get_random_seed();
+        self.updated_at = chrono::Utc::now().timestamp();
+    }
+
+    #[allow(unused)]
+    pub fn update_password(&mut self, new_password: String) -> Result<()> {
+        self.password_hash = service::auth::hash_password(&new_password.as_str())?;
+        self.updated_at = chrono::Utc::now().timestamp();
+        Ok(())
+    }
+
+    #[allow(unused)]
+    pub fn update_username(&mut self, new_username: String) {
+        self.username = new_username;
+        self.updated_at = chrono::Utc::now().timestamp();
+    }
 }

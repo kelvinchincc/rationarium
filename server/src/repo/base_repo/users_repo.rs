@@ -61,3 +61,22 @@ pub async fn get_user_by_username(db_pool: &DbPool, username: &str) -> Result<Us
 
     Ok(user)
 }
+
+/// Updates an existing user in the database.
+///
+/// # Arguments
+/// * `db_pool` - A reference to the database connection pool.
+/// * `user` - A reference to the `User` entity with updated information.
+/// # Returns
+/// * `Result<()>` - Returns `Ok(())` if the update is successful, or an error if it fails.
+/// # Errors
+/// * Returns `DbError::NotFound` if no user with the specified ID exists.
+/// * Returns `DbError::DriverError` for other database-related errors.
+pub async fn update_user(db_pool: &DbPool, user: &User) -> Result<()> {
+    match db_pool {
+        DbPool::Sqlite(pool) => sqlite_repo::users_repo::update_user(&pool, &user),
+    }
+    .await?;
+
+    Ok(())
+}

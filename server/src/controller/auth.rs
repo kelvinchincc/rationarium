@@ -126,6 +126,26 @@ impl AuthController {
         Ok(new_token.into())
     }
 
+    #[oai(path = "/logout-all", method = "post")]
+    pub async fn logout_all(
+        &self,
+        data: Data<&AppState>,
+        auth: CookieAuth,
+    ) -> Result<NoContentResponse, BasicUnauthorizedError> {
+        let mut me = service::auth::me(&data.0, &auth.0.uid).await?;
+        me.rotate_auth_seeds();
+        base_repo::users_repo::update_user(&data.db_pool, &me)
+            .await
+            .map_err(|e| match e.downcast_ref() {
+                Some(DbError::NotFound(_)) => {
+                    create_err(BasicUnauthorizedError::Unauthorized, None)
+                }
+                _ => e.into(),
+            })?;
+
+        Ok(Default::default())
+    }
+
     #[oai(path = "/test-auth", method = "get")]
     pub async fn test_auth(
         &self,

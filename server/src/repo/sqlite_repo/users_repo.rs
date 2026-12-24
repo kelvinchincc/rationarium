@@ -96,3 +96,38 @@ pub async fn get_user_by_username(db_pool: &sqlx::SqlitePool, username: &str) ->
 
     Ok(user)
 }
+
+/// Updates an existing user in the database.
+///
+/// # Arguments
+/// * `db_pool` - A reference to the SQLite connection pool.
+/// * `user` - A reference to the `User` entity with updated information.
+/// # Returns
+/// * `Result<()>` - Returns `Ok(())` if the update is successful, or an error if it fails.
+/// # Errors
+/// * Returns `DbError::NotFound` if no user with the specified ID exists.
+/// * Returns `DbError::DriverError` for other database-related errors.
+pub async fn update_user(db_pool: &sqlx::SqlitePool, user: &User) -> Result<()> {
+    let result = sqlx::query(
+        "UPDATE users SET username = ?, password_hash = ?, auth_seed = ?, refresh_seed = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(&user.username)
+    .bind(&user.password_hash)
+    .bind(&user.auth_seed)
+    .bind(&user.refresh_seed)
+    .bind(user.updated_at)
+    .bind(&user.id)
+    .execute(db_pool)
+    .await
+    .map_err(|e| DbError::DriverError(e.to_string()))?;
+
+    if result.rows_affected() <= 0 {
+        return Err(DbError::NotFound(format!(
+            "User with id {} does not exists.",
+            user.id.as_str()
+        ))
+        .into());
+    }
+
+    Ok(())
+}
