@@ -15,7 +15,10 @@ use poem_openapi::{
 
 use crate::{
     api_errors, api_response,
-    dto::login_api::{LoginApi, LoginResponse},
+    dto::{
+        login_api::{LoginApi, LoginResponse},
+        update_profile_api::UpdateProfilePasswordRequest,
+    },
     error::{
         db_error::DbError,
         service::{BasicUnauthorizedError, DefaultServiceError, create_err},
@@ -146,6 +149,39 @@ impl AuthController {
         Ok(Default::default())
     }
 
+    #[oai(path = "/update-password", method = "post")]
+    pub async fn update_password(
+        &self,
+        data: Data<&AppState>,
+        body: Json<UpdateProfilePasswordRequest>,
+        auth: CookieAuth,
+    ) -> Result<NoContentResponse, ProfileUpdateError> {
+        if body.password != body.repeat_password {
+            return Err(create_err(
+                ProfileUpdateError::BadRequest,
+                Some("Passwords do not match".into()),
+            ));
+        }
+
+        if body.password.len() < 8 {
+            return Err(create_err(
+                ProfileUpdateError::BadRequest,
+                Some("Password must be at least 8 characters long".into()),
+            ));
+        }
+
+        let mut me = service::auth::me(&data.0, &auth.0.uid)
+            .await
+            .map_err(|e| create_err(ProfileUpdateError::BadRequest, Some(e.to_string())))?;
+        me.update_password(body.password.clone())
+            .map_err(|e| create_err(ProfileUpdateError::BadRequest, Some(e.to_string())))?;
+        base_repo::users_repo::update_user(&data.db_pool, &me)
+            .await
+            .map_err(|e| create_err(ProfileUpdateError::BadRequest, Some(e.to_string())))?;
+
+        Ok(Default::default())
+    }
+
     #[oai(path = "/test-auth", method = "get")]
     pub async fn test_auth(
         &self,
@@ -161,6 +197,10 @@ impl AuthController {
 api_errors!(pub LoginApiError {
     BadRequest = 400 => "Invalid request body",
     Unauthorized = 401 => "Invalid username or password",
+});
+api_errors!(pub ProfileUpdateError {
+    Unauthorized = 401 => "Unauthorized",
+    BadRequest = 400 => "Invalid request body",
 });
 
 api_response!(pub LoginApiResponse, 200, LoginResponse, "Login successful");
