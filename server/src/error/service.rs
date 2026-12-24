@@ -12,7 +12,7 @@ const INTERNAL_SERVER_ERROR_MSG: &str = "Internal Server Error";
 const COMMON_ERROR_MSG: &str = "Something went wrong";
 const NOT_IMPLEMENTED_MSG: &str = "The requested operation is not implemented";
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, thiserror::Error, Clone)]
 pub enum ServiceError {
     #[error("Conflict: {0}")]
     Conflict(String),
@@ -70,9 +70,11 @@ macro_rules! api_errors {
         impl From<color_eyre::Report> for $name {
             /// Converts a `color_eyre::Report` into an `InternalServerError` response.
             fn from(e: color_eyre::Report) -> Self {
-                match e.downcast::<$crate::error::service::ServiceError>() {
-                    Ok(service_error) => service_error.into(),
-                    Err(e) => {
+                match e.downcast_ref::<$crate::error::service::ServiceError>() {
+                    Some(service_error) => {
+                        Self::from(service_error.clone())
+                    },
+                    None => {
                         log::error!("Internal server error: {e:?}");
                         Self::InternalServerError(poem_openapi::payload::Json($crate::types::responses::ErrorResponse::internal_default()))
                     }
