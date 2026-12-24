@@ -70,8 +70,13 @@ macro_rules! api_errors {
         impl From<color_eyre::Report> for $name {
             /// Converts a `color_eyre::Report` into an `InternalServerError` response.
             fn from(e: color_eyre::Report) -> Self {
-                log::error!("Internal server error: {e:?}");
-                Self::InternalServerError(poem_openapi::payload::Json($crate::types::responses::ErrorResponse::internal_default()))
+                match e.downcast::<$crate::error::service::ServiceError>() {
+                    Ok(service_error) => service_error.into(),
+                    Err(e) => {
+                        log::error!("Internal server error: {e:?}");
+                        Self::InternalServerError(poem_openapi::payload::Json($crate::types::responses::ErrorResponse::internal_default()))
+                    }
+                }
             }
         }
 
@@ -108,7 +113,6 @@ macro_rules! api_errors {
 }
 
 // List of common API error types for reuse across endpoints
-api_errors!(pub BasicError {});
 api_errors!(pub BasicBadRequestError {
     BadRequest = 400 => "Bad Request: Invalid input or parameters",
 });

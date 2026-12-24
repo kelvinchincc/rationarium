@@ -18,7 +18,7 @@ use crate::{
     dto::login_api::{LoginApi, LoginResponse},
     error::{
         db_error::DbError,
-        service::{BasicError, BasicUnauthorizedError, create_err},
+        service::{BasicUnauthorizedError, DefaultServiceError, create_err},
     },
     guard::cookie::CookieAuth,
     repo::base_repo,
@@ -43,12 +43,9 @@ impl AuthController {
         let user =
             base_repo::users_repo::get_user_by_username(&data.db_pool, &body.username.as_str())
                 .await
-                .map_err(|e| match e {
-                    DbError::NotFound(_) => create_err(LoginApiError::Unauthorized, None),
-                    _ => {
-                        log::error!("Error getting user by username: {:?}", e);
-                        Default::default()
-                    }
+                .map_err(|e| match e.downcast_ref() {
+                    Some(DbError::NotFound(_)) => create_err(LoginApiError::Unauthorized, None),
+                    _ => e.into(),
                 })?;
 
         if !service::auth::verify_password(&body.password, &user.password_hash) {
@@ -81,7 +78,10 @@ impl AuthController {
     }
 
     #[oai(path = "/logout", method = "post")]
-    pub async fn logout(&self, cookies: &CookieJar) -> Result<NoContentResponse, BasicError> {
+    pub async fn logout(
+        &self,
+        cookies: &CookieJar,
+    ) -> Result<NoContentResponse, DefaultServiceError> {
         for cookie_name in ["auth", "ref"] {
             if let Some(mut cookie) = cookies.get(cookie_name) {
                 cookie.set_path("/");

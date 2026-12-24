@@ -205,12 +205,19 @@ pub async fn verify_auth(
 ///
 /// This function retrieves the user from the database using the provided user ID. If the user is not found, it returns
 /// an error.
-pub async fn me(app_state: &AppState, user_id: &str) -> Result<User, ServiceError> {
+/// # Arguments
+/// * `app_state` - The application state containing the database pool and configs
+/// * `user_id` - The ID of the user to retrieve
+/// # Returns
+/// * `Result<User, ServiceError>` - The user if found, or an error if not found
+/// # Errors
+/// * `ServiceError::Unauthorized` - If the user is not found in the database
+pub async fn me(app_state: &AppState, user_id: &str) -> Result<User> {
     let user = users_repo::get_user_by_id(&app_state.db_pool, user_id)
         .await
         .map_err(|e| {
             log::debug!("Error getting user by id: {:?}", e);
-            ServiceError::BadRequest("Invalid token".into())
+            ServiceError::Unauthorized("Invalid token".into())
         })?;
 
     Ok(user)

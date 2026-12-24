@@ -7,7 +7,19 @@
 use crate::{entity::user::User, error::db_error::DbError};
 use color_eyre::Result;
 
-pub async fn insert_user(db_pool: &sqlx::SqlitePool, user: &User) -> Result<(), DbError> {
+/// Inserts a new user into the database.
+///
+/// # Arguments
+/// * * `db_pool` - A reference to the SQLite connection pool.
+/// * `user` - A reference to the `User` entity to be inserted.
+///
+/// # Returns
+/// * `Result<()>` - Returns `Ok(())` if the insertion is successful, or an error if it fails.
+///
+/// # Errors
+/// * Returns `DbError::Conflict` if a user with the same username already exists.
+/// * Returns `DbError::DriverError` for other database-related errors.
+pub async fn insert_user(db_pool: &sqlx::SqlitePool, user: &User) -> Result<()> {
     sqlx::query(
         "INSERT INTO users (id, username, password_hash, auth_seed, refresh_seed, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -34,7 +46,19 @@ pub async fn insert_user(db_pool: &sqlx::SqlitePool, user: &User) -> Result<(), 
     Ok(())
 }
 
-pub async fn get_user_by_id(db_pool: &sqlx::SqlitePool, user_id: &str) -> Result<User, DbError> {
+/// Retrieves a user from the database by their ID.
+///
+/// # Arguments
+/// * `db_pool` - A reference to the SQLite connection pool.
+/// * `user_id` - The ID of the user to retrieve.
+///
+/// # Returns
+/// * `Result<User>` - Returns the `User` entity if found, or an error if not found or if a database error occurs.
+///
+/// # Errors
+/// * Returns `DbError::NotFound` if no user with the specified ID exists.
+/// * Returns `DbError::DriverError` for other database-related errors.
+pub async fn get_user_by_id(db_pool: &sqlx::SqlitePool, user_id: &str) -> Result<User> {
     let user = sqlx::query_as::<_, User>(r#"SELECT * FROM users WHERE id = ?"#)
         .bind(user_id)
         .fetch_one(db_pool)
@@ -49,10 +73,16 @@ pub async fn get_user_by_id(db_pool: &sqlx::SqlitePool, user_id: &str) -> Result
     Ok(user)
 }
 
-pub async fn get_user_by_username(
-    db_pool: &sqlx::SqlitePool,
-    username: &str,
-) -> Result<User, DbError> {
+/// Retrieves a user from the database by their username.
+/// # Arguments
+/// * `db_pool` - A reference to the SQLite connection pool.
+/// * `username` - The username of the user to retrieve.
+/// # Returns
+/// * `Result<User>` - Returns the `User` entity if found, or an error if not found or if a database error occurs.
+/// # Errors
+/// * Returns `DbError::NotFound` if no user with the specified username exists.
+/// * Returns `DbError::DriverError` for other database-related errors.
+pub async fn get_user_by_username(db_pool: &sqlx::SqlitePool, username: &str) -> Result<User> {
     let user = sqlx::query_as::<_, User>(r#"SELECT * FROM users WHERE username = ?"#)
         .bind(username)
         .fetch_one(db_pool)
