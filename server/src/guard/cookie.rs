@@ -25,7 +25,6 @@ async fn verify_auth(req: &Request, api_key: ApiKey) -> Option<JwtPayload> {
     let app_state = req.data::<AppState>()?;
     let token = api_key.key;
 
-    log::debug!("Verifying JWT token: {}", token.as_str());
     service::auth::verify_auth(&app_state, &token.as_str(), JwtTokenType::Access)
         .await
         .ok()

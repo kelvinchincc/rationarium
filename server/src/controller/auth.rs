@@ -20,7 +20,7 @@ use crate::{
         db_error::DbError,
         service::{BasicUnauthorizedError, DefaultServiceError, create_err},
     },
-    guard::cookie::CookieAuth,
+    guard::{cookie::CookieAuth, refresh_cookie::RefreshCookieAuth},
     repo::base_repo,
     service::{self, auth::JwtTokenType},
     types::{app_state::AppState, responses::NoContentResponse},
@@ -91,6 +91,39 @@ impl AuthController {
         }
 
         Ok(Default::default())
+    }
+
+    #[oai(path = "/refresh", method = "post")]
+    pub async fn refresh_auth(
+        &self,
+        data: Data<&AppState>,
+        cookies: &CookieJar,
+        auth: RefreshCookieAuth,
+    ) -> Result<LoginApiResponse, BasicUnauthorizedError> {
+        let user = service::auth::me(&data.0, &auth.0.uid).await?;
+        let mut new_token = service::auth::sign_jwt_token(&data.0, &user)
+            .map_err(|_| create_err(BasicUnauthorizedError::Unauthorized, None))?;
+
+        let mut auth_cookie = Cookie::new_with_str("auth", new_token.auth_token);
+        auth_cookie.set_http_only(true);
+        auth_cookie.set_path("/");
+        auth_cookie.set_max_age(JwtTokenType::Access.get_duration().into());
+        auth_cookie.set_secure(true);
+        auth_cookie.set_same_site(SameSite::Lax);
+
+        let mut refresh_cookie = Cookie::new_with_str("ref", new_token.refresh_token);
+        refresh_cookie.set_http_only(true);
+        refresh_cookie.set_path("/");
+        refresh_cookie.set_max_age(JwtTokenType::Refresh.get_duration().into());
+        refresh_cookie.set_secure(true);
+        refresh_cookie.set_same_site(SameSite::Strict);
+
+        cookies.add(auth_cookie);
+        cookies.add(refresh_cookie);
+
+        new_token.auth_token = "cookie".into();
+        new_token.refresh_token = "cookie".into();
+        Ok(new_token.into())
     }
 
     #[oai(path = "/test-auth", method = "get")]
