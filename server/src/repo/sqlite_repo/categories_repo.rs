@@ -14,13 +14,13 @@ use crate::{
 /// Inserts a new category into the database.
 ///
 /// # Arguments
-/// * * `db` - A reference to the SqlitePool for database connection.
+/// * `db` - A reference to the SqlitePool for database connection.
 /// * `category` - A reference to the Category entity to be inserted.
 /// # Returns
-/// * * `Result<(), DbError>` - Returns Ok(()) if successful, otherwise returns a DbError.
+/// * `Result<(), DbError>` - Returns Ok(()) if successful, otherwise returns a DbError.
 /// # Errors
-/// * * `DbError::Conflict` - If a category with the same ID already exists.
-/// * * `DbError::DriverError` - If there is a database driver error during the insertion process.
+/// * `DbError::Conflict` - If a category with the same ID already exists.
+/// * `DbError::DriverError` - If there is a database driver error during the insertion process.
 pub async fn insert_category(db: &SqlitePool, category: &Category) -> Result<()> {
     sqlx::query(
         r#"
@@ -52,12 +52,12 @@ pub async fn insert_category(db: &SqlitePool, category: &Category) -> Result<()>
 /// Retrieves all categories for a specific user from the database.
 ///
 /// # Arguments
-/// * * `db` - A reference to the SqlitePool for database connection.
-/// * * `user_id` - The ID of the user whose categories are to be retrieved.
+/// * `db` - A reference to the SqlitePool for database connection.
+/// * `user_id` - The ID of the user whose categories are to be retrieved.
 /// # Returns
-/// * * `Result<Vec<Category>, DbError>` - Returns a vector of Category entities if successful, otherwise returns a DbError.
+/// * `Result<Vec<Category>, DbError>` - Returns a vector of Category entities if successful, otherwise returns a DbError.
 /// # Errors
-/// * * `DbError::DriverError` - If there is a database driver error during the retrieval process.
+/// * `DbError::DriverError` - If there is a database driver error during the retrieval process.
 pub async fn get_categories(db: &SqlitePool, user_id: &str) -> Result<Vec<GetCategoryApiData>> {
     let categories = sqlx::query_as::<_, GetCategoryApiData>(
         r#"

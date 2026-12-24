@@ -10,7 +10,7 @@ use color_eyre::Result;
 /// Inserts a new user into the database.
 ///
 /// # Arguments
-/// * * `db_pool` - A reference to the SQLite connection pool.
+/// * `db_pool` - A reference to the SQLite connection pool.
 /// * `user` - A reference to the `User` entity to be inserted.
 ///
 /// # Returns
