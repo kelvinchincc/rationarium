@@ -5,4 +5,5 @@
  */
 
 pub mod login_api;
+pub mod profile_api;
 pub mod update_profile_api;

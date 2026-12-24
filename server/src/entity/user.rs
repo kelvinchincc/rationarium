@@ -5,12 +5,13 @@
  */
 
 use color_eyre::Result;
+use poem_openapi::Object;
 use serde::{Deserialize, Serialize};
 use sqlx::{prelude::FromRow, types::chrono};
 
 use crate::service;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, Object)]
 pub struct User {
     pub id: String,
     pub username: String,

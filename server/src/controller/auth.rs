@@ -8,16 +8,14 @@ use poem::web::{
     Data,
     cookie::{Cookie, CookieJar, SameSite},
 };
-use poem_openapi::{
-    OpenApi,
-    payload::{Json, PlainText},
-};
+use poem_openapi::{OpenApi, payload::Json};
 
 use crate::{
     api_errors, api_response,
     dto::{
         login_api::{LoginApi, LoginResponse},
-        update_profile_api::UpdateProfilePasswordRequest,
+        profile_api::ProfileResponse,
+        update_profile_api::{UpdateProfilePasswordRequest, UpdateProfileUsernameRequest},
     },
     error::{
         db_error::DbError,
@@ -94,6 +92,19 @@ impl AuthController {
         }
 
         Ok(Default::default())
+    }
+
+    #[oai(path = "/me", method = "get")]
+    pub async fn me(
+        &self,
+        data: Data<&AppState>,
+        auth: CookieAuth,
+    ) -> Result<GetUserProfileResponse, BasicUnauthorizedError> {
+        let me = service::auth::me(&data.0, &auth.0.uid)
+            .await
+            .map_err(|_| create_err(BasicUnauthorizedError::Unauthorized, None))?;
+
+        Ok(ProfileResponse::from(me).into())
     }
 
     #[oai(path = "/refresh", method = "post")]
@@ -182,15 +193,28 @@ impl AuthController {
         Ok(Default::default())
     }
 
-    #[oai(path = "/test-auth", method = "get")]
-    pub async fn test_auth(
+    #[oai(path = "/update-username", method = "post")]
+    pub async fn update_username(
         &self,
         data: Data<&AppState>,
+        body: Json<UpdateProfileUsernameRequest>,
         auth: CookieAuth,
-    ) -> Result<PlainText<String>, BasicUnauthorizedError> {
-        let user = service::auth::me(data.0, &auth.0.uid).await?;
+    ) -> Result<NoContentResponse, ProfileUpdateError> {
+        let mut me = service::auth::me(&data.0, &auth.0.uid)
+            .await
+            .map_err(|e| create_err(ProfileUpdateError::Unauthorized, Some(e.to_string())))?;
+        me.update_username(body.username.clone());
+        base_repo::users_repo::update_user(&data.db_pool, &me)
+            .await
+            .map_err(|e| match e.downcast_ref() {
+                Some(DbError::NotFound(_)) => create_err(
+                    ProfileUpdateError::BadRequest,
+                    Some("User not found".into()),
+                ),
+                _ => create_err(ProfileUpdateError::BadRequest, Some(e.to_string())),
+            })?;
 
-        Ok(PlainText(format!("Hi! {}!", user.username)))
+        Ok(Default::default())
     }
 }
 
@@ -204,3 +228,4 @@ api_errors!(pub ProfileUpdateError {
 });
 
 api_response!(pub LoginApiResponse, 200, LoginResponse, "Login successful");
+api_response!(pub GetUserProfileResponse, 200, ProfileResponse, "User profile retrieved successfully");
