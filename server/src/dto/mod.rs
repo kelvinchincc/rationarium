@@ -5,6 +5,7 @@
  */
 
 pub mod add_category_api;
+pub mod get_category_api;
 pub mod login_api;
 pub mod profile_api;
 pub mod update_profile_api;
